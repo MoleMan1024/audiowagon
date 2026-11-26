@@ -32,6 +32,8 @@ This app will **play audio files** from an attached **USB flash drive** in cars 
 - **playlists** (**m3u**, **pls**, **xspf**) can be played back from file view
 - **increased playback speed** (1.2x / 1.5x / 2.0x) for downloaded podcasts or audio books
 
+![Playback view icons](/img/playback_view_icons.jpg)
+
 ## Release notes
 
 Please see Github for a [list of changes for each version of the app](https://github.com/MoleMan1024/audiowagon/blob/master/CHANGELOG.md).
