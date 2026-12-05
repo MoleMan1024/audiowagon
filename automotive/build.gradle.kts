@@ -20,9 +20,9 @@ android {
         compileSdk = 36
         //noinspection OldTargetApi
         targetSdk = 36
-        versionName = "2.12.5"
+        versionName = "2.12.6"
         // major * 10000 + minor * 100 + patch
-        versionCode = 21205
+        versionCode = 21206
         resValue("string", "VERSION_NAME", versionName as String)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

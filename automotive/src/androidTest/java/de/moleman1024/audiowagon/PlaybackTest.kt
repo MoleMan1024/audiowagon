@@ -6,6 +6,7 @@ SPDX-License-Identifier: GPL-3.0-or-later
 package de.moleman1024.audiowagon
 
 import android.os.Bundle
+import android.os.SystemClock
 import android.support.v4.media.MediaBrowserCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import de.moleman1024.audiowagon.log.Logger
@@ -356,20 +357,32 @@ class PlaybackTest {
         serviceFixture.transportControls?.stop()
         Thread.sleep(500)
         val playAlbumID = "{\"type\":\"ALL_TRACKS_FOR_ALBUM\",\"alb\":1,$STORAGE_ID}"
+        Thread.sleep(500)
+        serviceFixture.transportControls?.playFromMediaId(playAlbumID, null)
+        TestUtils.waitForAudioPlayerState(PlaybackStateCompat.STATE_PLAYING, audioBrowserService)
+        val tic1 = SystemClock.uptimeMillis()
+        TestUtils.waitForAudioPlayerState(PlaybackStateCompat.STATE_STOPPED, audioBrowserService)
+        val toc1 = SystemClock.uptimeMillis()
+        val playbackTimeTakenMillis = toc1 - tic1
+        serviceFixture.transportControls?.stop()
+        Thread.sleep(500)
         serviceFixture.transportControls?.sendCustomAction(
             "de.moleman1024.audiowagon.ACTION_INCREASED_PLAYBACK_SPEED_ON",
             null
         )
         Thread.sleep(500)
-        val tic = System.currentTimeMillis()
         serviceFixture.transportControls?.playFromMediaId(playAlbumID, null)
         TestUtils.waitForAudioPlayerState(PlaybackStateCompat.STATE_PLAYING, audioBrowserService)
+        val tic2 = SystemClock.uptimeMillis()
         TestUtils.waitForAudioPlayerState(PlaybackStateCompat.STATE_STOPPED, audioBrowserService)
-        val toc = System.currentTimeMillis()
-        val playbackTimeTakenMillis = toc - tic
-        // The audio file is 2.7 seconds long, at lowest increased playback speed factor 1.2x it should be ~2.2 seconds
+        val toc2 = SystemClock.uptimeMillis()
+        val shorterPlaybackTimeTakenMillis = toc2 - tic2
+        // The audio file is 2.2 seconds long, at lowest increased playback speed factor 1.2x it should be ~1.8 seconds
         // long. At default increased playback factor 1.5x it should be even shorter.
-        Assert.assertTrue("Playback time was: $playbackTimeTakenMillis", playbackTimeTakenMillis < 2350)
+        Assert.assertTrue(
+            "Playback time was: $shorterPlaybackTimeTakenMillis",
+            shorterPlaybackTimeTakenMillis < 0.9 * playbackTimeTakenMillis
+        )
     }
 
 }

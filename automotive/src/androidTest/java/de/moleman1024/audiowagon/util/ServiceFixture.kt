@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.net.Uri
+import android.os.Bundle
 import android.os.IBinder
 import android.support.v4.media.MediaBrowserCompat
 import android.support.v4.media.session.MediaControllerCompat
@@ -100,6 +101,15 @@ class ServiceFixture {
     fun startService() {
         Logger.debug(TAG, "Starting service")
         targetContext.startService(mediaServiceIntent)
+    }
+
+    fun startServiceWithAction(action: String, extras: Bundle? = null) {
+        Logger.debug(TAG, "Starting service")
+        val intent = Intent(action, Uri.EMPTY, targetContext, AudioBrowserService::class.java)
+        extras?.let {
+            intent.putExtras(it)
+        }
+        targetContext.startService(intent)
     }
 
     fun createMediaBrowser(): MediaBrowserCompat {

@@ -30,7 +30,6 @@
         <intent>
             <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
         </intent>
-        <package android:name="de.moleman1024.audiowagon" />
     </queries>
 
     <application

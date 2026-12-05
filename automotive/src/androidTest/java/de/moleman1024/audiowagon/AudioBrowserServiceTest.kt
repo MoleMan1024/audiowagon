@@ -5,9 +5,12 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 package de.moleman1024.audiowagon
 
+import android.hardware.usb.UsbManager
+import android.os.Bundle
 import androidx.lifecycle.*
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import de.moleman1024.audiowagon.log.Logger
+import de.moleman1024.audiowagon.mocks.MockUSBDevice
 import de.moleman1024.audiowagon.util.ServiceFixture
 import de.moleman1024.audiowagon.util.TestUtils
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -90,6 +93,27 @@ class AudioBrowserServiceTest {
         serviceFixture.unbindService()
         serviceFixture.stopService()
         TestUtils.waitForTrueOrFail({ isDestroyed }, 1000, "isDestroyed")
+    }
+
+    /**
+     * Regression test for https://github.com/MoleMan1024/audiowagon/issues/215
+     * This test must run with a different active media device in GUI foreground in Android emulator (so that we
+     * have no client bound to AudioBrowserService initially)
+     */
+    @Test
+    fun onStartCommand_sentBeforeOnGetRoot_handlesInternalUSBAttachedBroadcastProperly() {
+        serviceFixture.bindToServiceAndWait()
+        val mockUSBDevice = MockUSBDevice()
+        val usbDeviceExtra = Bundle()
+        usbDeviceExtra.putParcelable(UsbManager.EXTRA_DEVICE, mockUSBDevice)
+        serviceFixture.startServiceWithAction(
+            "de.moleman1024.audiowagon.ACTION_START_SERVICE_WITH_USB_DEVICE",
+            usbDeviceExtra
+        )
+        Thread.sleep(100)
+        serviceFixture.createMediaBrowser()
+        val audioBrowserService = serviceFixture.getAudioBrowserService()
+        TestUtils.waitForIndexingCompleted(audioBrowserService)
     }
 
 }

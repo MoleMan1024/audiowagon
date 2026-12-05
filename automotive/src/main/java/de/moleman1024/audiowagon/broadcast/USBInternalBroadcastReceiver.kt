@@ -3,6 +3,7 @@ package de.moleman1024.audiowagon.broadcast
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import de.moleman1024.audiowagon.BuildConfig
 import de.moleman1024.audiowagon.authorization.ACTION_USB_PERMISSION_CHANGE
 import de.moleman1024.audiowagon.exceptions.DeviceIgnoredException
 import de.moleman1024.audiowagon.filestorage.usb.USBDeviceConnections
@@ -21,9 +22,11 @@ private val USB_ACTIONS_INTERNAL = listOf(
 )
 
 @ExperimentalCoroutinesApi
-class USBInternalBroadcastReceiver() : ManagedBroadcastReceiver() {
+class USBInternalBroadcastReceiver : ManagedBroadcastReceiver() {
     var usbDeviceConnections: USBDeviceConnections? = null
-    var isExported = false
+    // For some reason in instrumented tests we need this to be exported. Since we don't know if we are running in an
+    // instrumented test or not, tie it to build type DEBUG instead. On real devices this should be false
+    var isExported = BuildConfig.DEBUG
 
     override fun getIntentFilter(): IntentFilter {
         return IntentFilter().apply {

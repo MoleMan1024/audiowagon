@@ -31,12 +31,9 @@ package de.moleman1024.audiowagon
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.KeyguardManager
 import android.app.Notification
-import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.hardware.display.DisplayManager
-import android.hardware.usb.UsbDevice
-import android.hardware.usb.UsbManager
 import android.net.Uri
 import android.os.Binder
 import android.os.Build
@@ -115,7 +112,6 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
-import kotlin.coroutines.coroutineContext
 import kotlin.system.exitProcess
 
 
@@ -271,6 +267,7 @@ class AudioBrowserService : MediaBrowserServiceCompat(), LifecycleOwner {
             sharedPrefs,
             crashReporting
         )
+        maybeRegisterInternalUSBBroadcastReceivers()
         audioItemLibrary =
             AudioItemLibrary(applicationContext, audioFileStorage, lifecycleScope, dispatcher, gui, sharedPrefs)
         audioItemLibrary.libraryExceptionObservers.clear()
@@ -899,16 +896,11 @@ class AudioBrowserService : MediaBrowserServiceCompat(), LifecycleOwner {
             // our local USB broadcast receiver
             logger.debug(TAG, "Service was started from USBDummyActivity, forwarding broadcast")
             cancelUpdateDevicesCoroutine()
-            maybeRegisterUSBBroadcastReceivers()
+            maybeRegisterExternalUSBBroadcastReceivers()
             val usbAttachedIntent = Intent(ACTION_USB_ATTACHED)
-            val usbDevice: UsbDevice? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
-            } else {
-                @Suppress("DEPRECATION")
-                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
-            }
-            usbDevice?.let {
-                usbAttachedIntent.putExtra(UsbManager.EXTRA_DEVICE, usbDevice)
+            if (intent.extras != null) {
+                usbAttachedIntent.putExtras(intent.extras!!)
+                logger.debug(TAG, "Sending broadcast: $usbAttachedIntent")
                 sendBroadcast(usbAttachedIntent)
             }
         } else if (intent?.action == ACTION_MEDIA_BUTTON) {
@@ -1227,7 +1219,8 @@ class AudioBrowserService : MediaBrowserServiceCompat(), LifecycleOwner {
             logger.info(TAG, "Screen is still locked, will not wake up")
             return
         }
-        maybeRegisterUSBBroadcastReceivers()
+        maybeRegisterInternalUSBBroadcastReceivers()
+        maybeRegisterExternalUSBBroadcastReceivers()
         if (!isSuspended.get()) {
             logger.warning(TAG, "System is not suspended, ignoring wakeup()")
             return
@@ -1239,7 +1232,7 @@ class AudioBrowserService : MediaBrowserServiceCompat(), LifecycleOwner {
     }
 
     @Synchronized
-    private fun maybeRegisterUSBBroadcastReceivers() {
+    private fun maybeRegisterExternalUSBBroadcastReceivers() {
         // We don't really want to use these broadcast receivers for USB because it will prevent the desired
         // implementation in the manifest from working. So we try to register these as late as possible. However we
         // must register these at some point because the approach with USB intents in manifest does not work
@@ -1251,6 +1244,10 @@ class AudioBrowserService : MediaBrowserServiceCompat(), LifecycleOwner {
             }
             broadcastReceiverManager?.register(usbExternalBroadcastReceiver!!)
         }
+    }
+
+    @Synchronized
+    private fun maybeRegisterInternalUSBBroadcastReceivers() {
         if (usbInternalBroadcastReceiver == null) {
             usbInternalBroadcastReceiver = USBInternalBroadcastReceiver()
             if (this::audioFileStorage.isInitialized) {
@@ -1308,7 +1305,7 @@ class AudioBrowserService : MediaBrowserServiceCompat(), LifecycleOwner {
             logger.warning(TAG, "Client ${clientPackageName}(${clientUid}) could not be validated for browsing")
             return null
         }
-        maybeRegisterUSBBroadcastReceivers()
+        maybeRegisterExternalUSBBroadcastReceivers()
         if (clientPackageName == "com.android.car.media"
             && lastAudioPlayerState == AudioPlayerState.STOPPED
             && !libraryCreationSingletonCoroutine.isInProgress()

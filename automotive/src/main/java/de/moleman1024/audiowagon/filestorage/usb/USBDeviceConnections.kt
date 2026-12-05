@@ -216,25 +216,13 @@ class USBDeviceConnections(
 
     fun getUSBMassStorageDeviceFromIntent(intent: Intent): USBMediaDevice {
         val usbMediaDevice: USBMediaDevice? = try {
-            val androidUSBDevice: UsbDevice = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
-                    ?: throw NoSuchDeviceException("No USB device in intent")
-            } else {
-                @Suppress("DEPRECATION")
-                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
-                    ?: throw NoSuchDeviceException("No USB device in intent")
-            }
+            val androidUSBDevice: UsbDevice =
+                getAndroidUSBDeviceFromIntent(intent) ?: throw NoSuchDeviceException("No USB device in intent")
             val usbDeviceProxy = AndroidUSBDeviceProxy(androidUSBDevice, getUSBManager())
             USBMediaDevice(context, usbDeviceProxy)
         } catch (_: Exception) {
-            val mockUSBDevice: USBDevice = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, USBDevice::class.java)
-                    ?: throw NoSuchDeviceException("Cannot extract mock USB device for test")
-            } else {
-                @Suppress("DEPRECATION")
-                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
-                    ?: throw NoSuchDeviceException("Cannot extract mock USB device for test")
-            }
+            val mockUSBDevice: USBDevice = getMockUSBDeviceFromIntent(intent)
+                ?: throw NoSuchDeviceException("Cannot extract mock USB device for test")
             USBMediaDevice(context, mockUSBDevice)
         }
         if (usbMediaDevice?.isToBeIgnored() == true) {
@@ -536,6 +524,24 @@ class USBDeviceConnections(
                     "subclass=${usbDevice.deviceSubclass}," +
                     "manufacturerName=${usbDevice.manufacturerName}," +
                     "productName=${usbDevice.productName}]"
+        }
+
+        fun getAndroidUSBDeviceFromIntent(intent: Intent): UsbDevice? {
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
+            }
+        }
+
+        fun getMockUSBDeviceFromIntent(intent: Intent): USBDevice? {
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, USBDevice::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
+            }
         }
     }
 

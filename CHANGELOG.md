@@ -12,6 +12,17 @@ Google's review process which can take a couple of days.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project loosely follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.12.6] - 2026-12-05
+
+### Fixed
+
+- With the new Polestar 4 car software update (4.3.0) a user reported that only "Please wait..." would be shown
+  initially and he had to re-plug the USB drive for AudioWagon to work properly. This was caused by a changed timing. An
+  internal broadcast receiver that should trampoline the USB device event was registered a few milliseconds late, so the
+  initial event was lost. This has been fixed by registering the broadcast receiver earlier during startup
+  [#215](https://github.com/MoleMan1024/audiowagon/issues/215)
+
+
 ## [2.12.5] - 2026-07-26
 
 ### Changed
